@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Entrar | AEE</title>
+    <link rel="stylesheet" href="{% static 'aee/css/aee.css' %}">
+</head>
+<body class="login-page">
+    <main class="login-screen">
+        <section class="login-story" aria-label="Atendimento Educacional Especializado">
+            <img class="login-wordmark" src="{% static 'aee/imgs/suap nova primaria.svg' %}" alt="SUAP, Instituto Federal do Rio Grande do Norte">
+            <div class="login-message">
+                <p class="login-eyebrow">ATENDIMENTO EDUCACIONAL ESPECIALIZADO</p>
+                <h1>Acompanhamento que valoriza cada trajetória.</h1>
+                <p>Área de trabalho da equipe AEE para organizar o atendimento e acompanhar os estudantes.</p>
+            </div>
+            <img class="login-illustration" src="{% static 'aee/imgs/logo-login.svg' %}" alt="Equipe acompanhando informações educacionais em um dispositivo">
+        </section>
+
+        <section class="login-panel" aria-labelledby="login-title">
+            <div class="login-panel-label"><span class="login-status-dot"></span>ACESSO INSTITUCIONAL</div>
+            <h2 id="login-title">Entrar <span class="login-badge">Equipe AEE</span></h2>
+            <p class="login-intro">Use suas credenciais para acessar os registros de atendimento.</p>
+            <form class="login-form" method="post">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="login-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                <div class="login-field">
+                    <label for="id_username">Usuário</label>
+                    {{ form.username }}
+                    {% for error in form.username.errors %}<p class="login-field-error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="login-field">
+                    <label for="id_password">Senha</label>
+                    {{ form.password }}
+                    {% for error in form.password.errors %}<p class="login-field-error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                <button type="submit">Acessar</button>
+            </form>
+            <p class="login-footnote">Acesso destinado a integrantes da equipe AEE.</p>
+        </section>
+    </main>
+</body>
+</html>

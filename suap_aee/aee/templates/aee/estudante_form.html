@@ -1,0 +1,30 @@
+{% extends 'aee/base.html' %}
+
+{% block title %}{{ titulo }} | AEE{% endblock %}
+
+{% block content %}
+<div class="form-shell">
+    <div class="page-heading">
+        <div>
+            <h1>{{ titulo }}</h1>
+            <p class="subheading">Preencha os dados do estudante.</p>
+        </div>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-fields">
+            {% for field in form %}
+                <div class="{% if field.name == 'docentes' %}field-wide{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+                    {% if field.help_text %}<p class="subheading">{{ field.help_text }}</p>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <button type="submit">Salvar estudante</button>
+        <a class="button button-secondary" href="{% url 'aee:estudante_list' %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}
