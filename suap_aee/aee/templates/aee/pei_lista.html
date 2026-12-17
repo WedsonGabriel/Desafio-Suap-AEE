@@ -1,0 +1,91 @@
+{% extends 'aee/base.html' %}
+
+{% block title %}PEIs | AEE{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h1>Planos educacionais individualizados</h1>
+        <p class="subheading">Análise, aprovação e histórico de versões.</p>
+    </div>
+    {% if is_equipe_aee %}<a class="button" href="{% url 'aee:pei_create' %}">Novo PEI</a>{% endif %}
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Estudante</th>
+                <th scope="col">Período</th>
+                <th scope="col">Versão</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Autor</th>
+                <th scope="col">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pei in peis %}
+                <tr>
+                    <td>{{ pei.estudante.nome }}</td>
+                    <td>{{ pei.periodo }}</td>
+                    <td>v{{ pei.versao }}</td>
+                    <td>{{ pei.get_situacao_display }}</td>
+                    <td>{{ pei.autor.get_username }}</td>
+                    <td>
+                        <div class="actions">
+                            {% if is_equipe_aee and pei.situacao != 'APROVADO' %}
+                                <a href="{% url 'aee:pei_update' pei.pk %}">Editar</a>
+                            {% endif %}
+                            {% if is_equipe_aee and pei.situacao == 'RASCUNHO' or is_equipe_aee and pei.situacao == 'DEVOLVIDO' %}
+                                <form action="{% url 'aee:pei_transition' pei.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="situacao" value="EM_ANALISE">
+                                    <button class="link-button" type="submit">Enviar para análise</button>
+                                </form>
+                            {% endif %}
+                            {% if is_coordenacao_aee and pei.situacao == 'EM_ANALISE' %}
+                                <form action="{% url 'aee:pei_transition' pei.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="situacao" value="APROVADO">
+                                    <button class="link-button" type="submit">Aprovar</button>
+                                </form>
+                                <form action="{% url 'aee:pei_transition' pei.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="situacao" value="DEVOLVIDO">
+                                    <label class="sr-only" for="justificativa-{{ pei.pk }}">Justificativa da devolução</label>
+                                    <input class="input justification-input" id="justificativa-{{ pei.pk }}" name="justificativa" required placeholder="Justificativa">
+                                    <button class="link-button" type="submit">Devolver</button>
+                                </form>
+                            {% endif %}
+                            {% if is_equipe_aee and pei.situacao == 'APROVADO' and pei.versao == pei.ultima_versao %}
+                                <form action="{% url 'aee:pei_new_version' pei.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <button class="link-button" type="submit">Nova versão</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                <tr class="detail-row">
+                    <td colspan="6">
+                        <details>
+                            <summary>Objetivos, adaptações e histórico</summary>
+                            <p><strong>Objetivos:</strong> {{ pei.objetivos|linebreaksbr }}</p>
+                            <p><strong>Adaptações:</strong> {{ pei.adaptacoes|linebreaksbr }}</p>
+                            <ul class="pei-history">
+                                {% for evento in pei.historico.all %}
+                                    <li>{{ evento.data_hora|date:'d/m/Y H:i' }} · {{ evento.usuario.get_username }} · {{ evento.get_situacao_anterior_display }} → {{ evento.get_situacao_nova_display }}{% if evento.justificativa %} · {{ evento.justificativa }}{% endif %}</li>
+                                {% empty %}
+                                    <li>Sem transições registradas.</li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td class="empty" colspan="6">Nenhum PEI cadastrado.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

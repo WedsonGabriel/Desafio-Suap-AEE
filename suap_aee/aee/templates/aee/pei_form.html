@@ -1,0 +1,33 @@
+{% extends 'aee/base.html' %}
+
+{% block title %}{{ titulo }} | AEE{% endblock %}
+
+{% block content %}
+<div class="form-shell">
+    <div class="page-heading">
+        <div>
+            <h1>{{ titulo }}</h1>
+            {% if object %}
+                <p class="subheading">As alterações preservam a situação atual do PEI.</p>
+            {% else %}
+                <p class="subheading">O PEI será salvo como rascunho.</p>
+            {% endif %}
+        </div>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-fields">
+            {% for field in form %}
+                <div class="field-wide">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <button type="submit">Salvar rascunho</button>
+        <a class="button button-secondary" href="{% url 'aee:pei_list' %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

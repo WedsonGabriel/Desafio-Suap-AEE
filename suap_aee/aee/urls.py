@@ -18,4 +18,17 @@ urlpatterns = [
         views.EstudanteInativarView.as_view(),
         name='estudante_inativar',
     ),
+    path('peis/', views.PEIListView.as_view(), name='pei_list'),
+    path('peis/novo/', views.PEICreateView.as_view(), name='pei_create'),
+    path('peis/<int:pk>/editar/', views.PEIUpdateView.as_view(), name='pei_update'),
+    path(
+        'peis/<int:pk>/transicionar/',
+        views.PEITransitionView.as_view(),
+        name='pei_transition',
+    ),
+    path(
+        'peis/<int:pk>/nova-versao/',
+        views.PEINovaVersaoView.as_view(),
+        name='pei_new_version',
+    ),
 ]

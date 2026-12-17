@@ -19,6 +19,7 @@
                 <nav class="side-nav" aria-label="Navegação principal">
                     <a class="nav-link {% if request.resolver_match.url_name == 'estudante_list' or request.resolver_match.url_name == 'estudante_update' %}is-active{% endif %}" href="{% url 'aee:estudante_list' %}">Estudantes</a>
                     <a class="nav-link {% if request.resolver_match.url_name == 'estudante_create' %}is-active{% endif %}" href="{% url 'aee:estudante_create' %}">Novo cadastro</a>
+                    <a class="nav-link {% if 'pei' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'aee:pei_list' %}">PEIs</a>
                 </nav>
                 <div class="sidebar-bottom"><span class="team-indicator"></span>Equipe AEE</div>
             {% endif %}
