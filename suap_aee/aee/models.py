@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -77,8 +77,83 @@ class PEI(models.Model):
         related_name='peis_criados',
     )
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('estudante', 'periodo', 'versao'),
+                name='unique_pei_estudante_periodo_versao',
+            ),
+        ]
+
     def __str__(self):
         return f'PEI de {self.estudante} ({self.periodo}) v{self.versao}'
+
+    def clean(self):
+        super().clean()
+        if not self._state.adding:
+            return
+
+        anteriores = PEI.objects.filter(
+            estudante=self.estudante,
+            periodo=self.periodo,
+        )
+        if self.versao == 1 and anteriores.exists():
+            raise ValidationError('Já existe um PEI para este estudante e período.')
+        if self.versao > 1:
+            anterior = anteriores.filter(versao=self.versao - 1).first()
+            if not anterior or anterior.situacao != self.Situacao.APROVADO:
+                raise ValidationError('A nova versão exige a versão anterior aprovada.')
+            if anteriores.exclude(versao__lt=self.versao).exists():
+                raise ValidationError('A nova versão deve ser a versão seguinte.')
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            anterior = PEI.objects.get(pk=self.pk)
+            if anterior.situacao == self.Situacao.APROVADO:
+                campos = (
+                    'estudante_id', 'periodo', 'objetivos', 'adaptacoes',
+                    'situacao', 'versao', 'autor_id',
+                )
+                if any(getattr(anterior, campo) != getattr(self, campo) for campo in campos):
+                    raise ValidationError('PEIs aprovados não podem ser editados.')
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    @transaction.atomic
+    def transicionar(self, situacao_nova, usuario, justificativa=''):
+        pei = PEI.objects.select_for_update().get(pk=self.pk)
+        situacao_anterior = pei.situacao
+        equipe = usuario.groups.filter(name='equipe_aee').exists()
+        coordenacao = usuario.groups.filter(name='coordenacao_aee').exists()
+
+        transicoes_equipe = {
+            self.Situacao.RASCUNHO,
+            self.Situacao.DEVOLVIDO,
+        }
+        if situacao_nova == self.Situacao.EM_ANALISE:
+            permitido = equipe and situacao_anterior in transicoes_equipe
+        else:
+            permitido = (
+                coordenacao
+                and situacao_anterior == self.Situacao.EM_ANALISE
+                and situacao_nova in {self.Situacao.APROVADO, self.Situacao.DEVOLVIDO}
+            )
+        if not permitido:
+            raise ValidationError('Transição não permitida para este perfil ou situação.')
+        if situacao_nova == self.Situacao.DEVOLVIDO and not justificativa.strip():
+            raise ValidationError('A justificativa é obrigatória para devolver o PEI.')
+
+        pei.situacao = situacao_nova
+        pei.save(update_fields=['situacao'])
+        HistoricoPEI.objects.create(
+            pei=pei,
+            situacao_anterior=situacao_anterior,
+            situacao_nova=situacao_nova,
+            usuario=usuario,
+            justificativa=justificativa.strip(),
+        )
+        self.situacao = situacao_nova
+        return pei
 
 
 class HistoricoPEI(models.Model):
