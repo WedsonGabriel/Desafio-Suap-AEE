@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AEE{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'aee/css/aee.css' %}">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="{% url 'aee:estudante_list' %}">
+                <span class="brand-mark">A</span>
+                <span class="brand-copy">AEE<small>Atendimento especializado</small></span>
+            </a>
+            {% if request.user.is_authenticated %}
+                <p class="nav-caption">GESTÃO</p>
+                <nav class="side-nav" aria-label="Navegação principal">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'estudante_list' or request.resolver_match.url_name == 'estudante_update' %}is-active{% endif %}" href="{% url 'aee:estudante_list' %}">Estudantes</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'estudante_create' %}is-active{% endif %}" href="{% url 'aee:estudante_create' %}">Novo cadastro</a>
+                </nav>
+                <div class="sidebar-bottom"><span class="team-indicator"></span>Equipe AEE</div>
+            {% endif %}
+        </aside>
+        <div class="content-area">
+            <header class="topbar">
+                <span>Módulo de atendimento</span>
+                {% if request.user.is_authenticated %}
+                    <form class="logout-form" method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="logout-button" type="submit">Sair</button>
+                    </form>
+                {% else %}
+                    <span class="topbar-context">Acesso à equipe</span>
+                {% endif %}
+            </header>
+            <main>
+                {% if messages %}
+                    {% for message in messages %}<div class="messages">{{ message }}</div>{% endfor %}
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+</body>
+</html>

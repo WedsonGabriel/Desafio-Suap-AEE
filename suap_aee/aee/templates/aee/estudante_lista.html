@@ -1,0 +1,90 @@
+{% extends 'aee/base.html' %}
+
+{% block title %}Estudantes | AEE{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h1>Estudantes</h1>
+        <p class="subheading">Cadastro e organização do atendimento educacional especializado.</p>
+    </div>
+    <a class="button" href="{% url 'aee:estudante_create' %}">Cadastrar estudante</a>
+</div>
+
+<form class="filters" method="get">
+    <div class="search-field">
+        <label for="id_q">Buscar por nome ou matrícula</label>
+        <input class="input" id="id_q" name="q" type="search" value="{{ q }}">
+    </div>
+    <div>
+        <label for="id_necessidade">Necessidade</label>
+        <select class="input" id="id_necessidade" name="necessidade">
+            <option value="">Todas</option>
+            {% for value, label in necessidades %}
+                <option value="{{ value }}" {% if necessidade_selecionada == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="id_status">Situação</label>
+        <select class="input" id="id_status" name="status">
+            <option value="ativos" {% if status == 'ativos' %}selected{% endif %}>Ativos</option>
+            <option value="inativos" {% if status == 'inativos' %}selected{% endif %}>Inativos</option>
+            <option value="todos" {% if status == 'todos' %}selected{% endif %}>Todos</option>
+        </select>
+    </div>
+    <button type="submit">Filtrar</button>
+    <a class="button button-secondary clear-link" href="{% url 'aee:estudante_list' %}">Limpar</a>
+</form>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Matrícula</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Curso</th>
+                <th scope="col">Necessidade</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for estudante in estudantes %}
+                <tr>
+                    <td>{{ estudante.matricula }}</td>
+                    <td>{{ estudante.nome }}</td>
+                    <td>{{ estudante.curso }}</td>
+                    <td>{{ estudante.get_necessidade_display }}</td>
+                    <td>{% if estudante.ativo %}Ativo{% else %}Inativo{% endif %}</td>
+                    <td>
+                        <div class="actions">
+                            <a href="{% url 'aee:estudante_update' estudante.pk %}">Editar</a>
+                            {% if estudante.ativo %}
+                                <form action="{% url 'aee:estudante_inativar' estudante.pk %}" method="post" onsubmit="return confirm('Inativar este estudante?')">
+                                    {% csrf_token %}
+                                    <button class="link-button" type="submit">Inativar</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td class="empty" colspan="6">Nenhum estudante encontrado.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if is_paginated %}
+    <nav class="pagination" aria-label="Paginação">
+        {% if page_obj.has_previous %}
+            <a href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a>
+        {% endif %}
+        <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Próxima</a>
+        {% endif %}
+    </nav>
+{% endif %}
+{% endblock %}
